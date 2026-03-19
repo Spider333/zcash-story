@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Zcash Story — From Cypherpunks to ZODL</title>
+  <meta name="description" content="The complete story of Zcash: cypherpunk origins, protocol upgrades, governance decisions, and the ZODL formation.">
+  <meta property="og:title" content="The Zcash Story — From Cypherpunks to ZODL">
+  <meta property="og:description" content="An interactive timeline of Zcash: privacy technology, governance evolution, and the future of shielded transactions.">
+  <meta property="og:type" content="website">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Tailwind Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            zcash: '#F4B728',
+            'zcash-dark': '#c4901d',
+            void: '#0a0a0f',
+            'void-light': '#12121a',
+            'void-lighter': '#1a1a25',
+            crisis: '#e53e3e',
+          },
+          fontFamily: {
+            heading: ['Space Grotesk', 'sans-serif'],
+            mono: ['IBM Plex Mono', 'monospace'],
+          },
+        },
+      },
+    }
+  </script>
+
+  <!-- GSAP + ScrollTrigger -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: #0a0a0f;
+      color: #d1d5db;
+      font-family: 'IBM Plex Mono', monospace;
+      overflow-x: hidden;
+    }
+    ::selection { background: #F4B728; color: #0a0a0f; }
+
+    /* Hero canvas */
+    #particle-canvas {
+      position: absolute; inset: 0;
+      z-index: 0;
+    }
+
+    /* Shield SVG draw */
+    .shield-draw path,
+    .shield-draw text,
+    .shield-draw line {
+      stroke-dasharray: 1000;
+      stroke-dashoffset: 1000;
+    }
+
+    /* Dot nav */
+    .dot-nav {
+      position: fixed; right: 1.5rem; top: 50%;
+      transform: translateY(-50%);
+      z-index: 100;
+      display: flex; flex-direction: column; gap: 0.75rem;
+    }
+    .dot-nav a {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #444;
+      display: block;
+      transition: all 0.3s;
+    }
+    .dot-nav a.active {
+      background: #F4B728;
+      box-shadow: 0 0 8px #F4B728;
+      transform: scale(1.3);
+    }
+    .dot-nav a:hover { background: #F4B728; }
+
+    /* Horizontal timeline */
+    .timeline-track {
+      display: flex;
+      width: max-content;
+      gap: 0;
+    }
+    .timeline-node {
+      width: 100vw;
+      max-width: 420px;
+      flex-shrink: 0;
+      padding: 2rem;
+    }
+    @media (max-width: 768px) {
+      .timeline-track {
+        flex-direction: column;
+        width: 100%;
+      }
+      .timeline-node {
+        width: 100%;
+        max-width: 100%;
+      }
+    }
+
+    /* Progress line */
+    .progress-line {
+      height: 3px;
+      background: linear-gradient(to right, #F4B728 var(--progress, 0%), #333 var(--progress, 0%));
+      transition: background 0.1s;
+    }
+
+    /* Expandable cards */
+    .zip-card {
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .zip-card:hover {
+      border-color: #F4B728;
+    }
+    .zip-card .zip-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.5s ease;
+    }
+    .zip-card.open .zip-body {
+      max-height: 600px;
+    }
+    .zip-card .zip-chevron {
+      transition: transform 0.3s;
+    }
+    .zip-card.open .zip-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Counter animation */
+    .stat-value {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Thread line */
+    .thread-line {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, transparent, #F4B728 20%, #F4B728 80%, transparent);
+      transform: translateX(-50%);
+      opacity: 0.3;
+    }
+
+    /* Reveal animations */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+
+    /* Progress ring */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 1s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Glow */
+    .glow-gold {
+      text-shadow: 0 0 20px rgba(244, 183, 40, 0.3);
+    }
+
+    /* Mobile: hide dot nav */
+    @media (max-width: 768px) {
+      .dot-nav { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- ========== DOT NAV ========== -->
+<nav class="dot-nav" aria-label="Section navigation">
+  <a href="#hero" data-section="hero" title="Hero" class="active"></a>
+  <a href="#origins" data-section="origins" title="Origins"></a>
+  <a href="#timeline" data-section="timeline" title="Protocol Timeline"></a>
+  <a href="#governance" data-section="governance" title="Governance"></a>
+  <a href="#organizations" data-section="organizations" title="Organizations"></a>
+  <a href="#stats" data-section="stats" title="Key Stats"></a>
+  <a href="#footer" data-section="footer" title="Footer"></a>
+</nav>
+
+
+<!-- ========== 1. HERO ========== -->
+<section id="hero" class="relative min-h-screen flex items-center justify-center overflow-hidden">
+  <canvas id="particle-canvas"></canvas>
+
+  <div class="relative z-10 text-center px-6">
+    <!-- Shield SVG -->
+    <div class="mx-auto mb-8 w-40 h-40 md:w-52 md:h-52 shield-draw">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="#F4B728" stroke-width="2" class="w-full h-full">
+        <path d="M100 10 L180 55 L180 145 L100 190 L20 145 L20 55 Z" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="100" y="125" text-anchor="middle" font-family="monospace" font-size="72" font-weight="bold" fill="none" stroke="#F4B728" stroke-width="1.5">Z</text>
+        <line x1="65" y1="70" x2="135" y2="70" stroke-width="3"/>
+        <line x1="65" y1="130" x2="135" y2="130" stroke-width="3"/>
+      </svg>
+    </div>
+
+    <h1 class="font-heading text-5xl md:text-7xl font-bold text-white mb-4 glow-gold reveal">
+      The <span class="text-zcash">Zcash</span> Story
+    </h1>
+    <p class="font-mono text-lg md:text-xl text-gray-400 max-w-2xl mx-auto reveal" style="transition-delay: 0.2s;">
+      From cypherpunk origins to trustless privacy — a decade of zero-knowledge innovation.
+    </p>
+    <div class="mt-10 reveal" style="transition-delay: 0.4s;">
+      <span class="text-zcash text-sm font-mono animate-pulse">↓ scroll to explore</span>
+    </div>
+  </div>
+</section>
+
+
+<!-- ========== 2. CYPHERPUNK ORIGINS ========== -->
+<section id="origins" class="relative py-32 px-6">
+  <div class="max-w-3xl mx-auto relative">
+    <!-- Thread line -->
+    <div class="thread-line hidden md:block"></div>
+
+    <h2 class="font-heading text-3xl md:text-5xl font-bold text-white text-center mb-20 reveal">
+      Cypherpunk <span class="text-zcash">Origins</span>
+    </h2>
+
+    <div class="space-y-20">
+      <!-- Zerocoin -->
+      <div class="reveal md:ml-[55%]">
+        <span class="text-zcash font-mono text-sm">2013</span>
+        <h3 class="font-heading text-xl text-white mt-1 mb-3">The Zerocoin Paper</h3>
+        <p class="text-gray-400 leading-relaxed">
+          <span class="text-zcash font-semibold">Matthew Green</span> and his students at
+          <span class="text-white">Johns Hopkins University</span> publish the Zerocoin paper —
+          a cryptographic extension to Bitcoin enabling truly anonymous transactions using zero-knowledge proofs.
+        </p>
+      </div>
+
+      <!-- Zerocash -->
+      <div class="reveal md:mr-[55%] md:text-right">
+        <span class="text-zcash font-mono text-sm">2014</span>
+        <h3 class="font-heading text-xl text-white mt-1 mb-3">Zerocash: The Breakthrough</h3>
+        <p class="text-gray-400 leading-relaxed">
+          A merged team publishes the Zerocash paper: <span class="text-zcash font-semibold">Eli Ben-Sasson</span>,
+          <span class="text-zcash font-semibold">Alessandro Chiesa</span>,
+          <span class="text-zcash font-semibold">Christina Garman</span>,
+          <span class="text-zcash font-semibold">Matthew Green</span>,
+          <span class="text-zcash font-semibold">Ian Miers</span>,
+          <span class="text-zcash font-semibold">Eran Tromer</span>, and
+          <span class="text-zcash font-semibold">Madars Virza</span>.
+          Unlike Zerocoin, Zerocash hides amounts, senders, and recipients entirely.
+        </p>
+      </div>
+
+      <!-- Zooko -->
+      <div class="reveal md:ml-[55%]">
+        <span class="text-zcash font-mono text-sm">2015</span>
+        <h3 class="font-heading text-xl text-white mt-1 mb-3">Zooko's Vision</h3>
+        <p class="text-gray-400 leading-relaxed">
+          <span class="text-zcash font-semibold">Zooko Wilcox</span> — a veteran who worked with
+          <span class="text-white">David Chaum on DigiCash</span> in 1996 — founds the
+          <span class="text-white">Electric Coin Company (ECC)</span> to bring Zerocash to production.
+          The mission: build private digital money for the internet.
+        </p>
+      </div>
+
+      <!-- Launch -->
+      <div class="reveal md:mr-[55%] md:text-right">
+        <span class="text-zcash font-mono text-sm">October 28, 2016</span>
+        <h3 class="font-heading text-xl text-white mt-1 mb-3">Genesis Block</h3>
+        <p class="text-gray-400 leading-relaxed">
+          Zcash launches as a <span class="text-white">Bitcoin fork</span> with
+          <span class="text-white">Equihash proof-of-work</span> and
+          <span class="text-white">zk-SNARKs</span>. A trusted setup ceremony with
+          6 participants generates the cryptographic parameters — the infamous
+          <span class="text-zcash font-semibold">"toxic waste"</span> must be destroyed.
+          The <span class="text-white">Founders' Reward</span> allocates 20% of block rewards to early contributors.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ========== 3. PROTOCOL TIMELINE ========== -->
+<section id="timeline" class="py-32 overflow-hidden">
+  <h2 class="font-heading text-3xl md:text-5xl font-bold text-white text-center mb-4 px-6 reveal">
+    Protocol <span class="text-zcash">Evolution</span>
+  </h2>
+  <p class="text-gray-500 text-center mb-12 font-mono text-sm px-6 reveal">9 network upgrades · 2016–2025</p>
+
+  <!-- Progress line (desktop) -->
+  <div class="progress-line mx-6 mb-8 hidden md:block" id="timeline-progress"></div>
+
+  <!-- Horizontal scroll wrapper (desktop) / vertical stack (mobile) -->
+  <div class="timeline-outer" id="timeline-outer">
+    <div class="timeline-track" id="timeline-track">
+
+      <!-- Node 1: Sprout -->
+      <div class="timeline-node">
+        <div class="bg-void-light border border-gray-800 rounded-xl p-6 h-full hover:border-zcash transition-colors">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-full bg-zcash/20 flex items-center justify-center text-zcash font-bold font-heading">1</div>
+            <div>
+              <h3 class="font-heading text-lg text-white">Sprout</h3>
+              <span class="text-zcash font-mono text-xs">Oct 2016</span>
+            </div>
+          </div>
+          <p class="text-gray-400 text-sm leading-relaxed">Genesis protocol. JoinSplit transactions enable shielded transfers using zk-SNARKs. Proving time: <span class="text-white font-semibold">~40 seconds</span>. RAM required: <span class="text-white font-semibold">3 GB</span>. Functional but slow — privacy at a cost.</p>
+        </div>
+      </div>
+
+      <!-- Node 2: Overwinter -->
+      <div class="timeline-node">
+        <div class="bg-void-light border border-gray-800 rounded-xl p-6 h-full hover:border-zcash transition-colors">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-full bg-zcash/20 flex items-center justify-center text-zcash font-bold font-heading">2</div>
+            <div>
+              <h3 class="font-heading text-lg text-white">Overwinter</h3>
+              <span class="text-zcash font-mono text-xs">Jun 2018</span>
+            </div>
+          </div>
+          <p class="text-gray-400 text-sm leading-relaxed">The "upgrade to upgrade." Introduces the <span class="text-white">network upgrade mechanism</span> and <span class="text-white">transaction expiry</span> — ensuring the chain can evolve gracefully without contentious hard forks.</p>
+        </div>
+      </div>
+
+      <!-- Node 3: Sapling -->
+      <div class="timeline-node">
+        <div class="bg-void-light border border-gray-800 rounded-xl p-6 h-full hover:border-zcash transition-colors">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-full bg-zcash/20 flex items-center justify-center text-zcash font-bold font-heading">3</div>
+            <div>
+              <h3 class="font-heading text-lg text-white">Sapling</h3>
+              <span class="text-zcash font-mono text-xs">Oct 2018</span>
+            </div>
+          </div>
+          <p class="text-gray-400 text-sm leading-relaxed">Massive leap. Proving time drops to <span class="text-zcash font-semibold">~2 seconds</span>, RAM to <span class="text-zcash font-semibold">40 MB</span>. Introduces <span class="text-white">viewing keys</span> for selective disclosure and the <span class="text-white">Jubjub elliptic curve</span>. Shielded transactions become practical.</p>
+        </div>
+      </div>
+
+      <!-- Node 4: Blossom -->
+      <div class="timeline-node">
+        <div class="bg-void-light border border-gray-800 rounded-xl p-6 h-full hover:border-zcash transition-colors">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-full bg-zcash/20 flex items-center justify-center text-zcash font-bold font-heading">4</div>
+            <div>
+              <h3 class="font-heading text-lg text-white">Blossom</h3>
+              <span class="text-zcash font-mono text-xs">Dec 2019</span>
+            </div>
+          </div>
+          <p class="text-gray-400 text-sm leading-relaxed">Block interval halved from <span class="text-white">150 seconds → 75 seconds</span>. Faster confirmations, smoother user experience. A quiet but meaningful improvement to daily usability.</p>
+        </div>
+      </div>
+
+      <!-- Node 5: Heartwood -->
+      <div class="timeline-node">
+        <div class="bg-void-light border border-gray-800 rounded-xl p-6 h-full hover:border-zcash transition-colors">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-full bg-zcash/20 flex items-center justify-center text-zcash font-bold font-heading">5</div>
+            <div>
+              <h3 class="font-heading text-lg text-white">Heartwood</h3>
+              <span class="text-zcash font-mono text-xs">Jul 2020</span>
+            </div>
+          </div>
+          <p class="text-gray-400 text-sm leading-relaxed">Enables <span class="text-white">Flyclient</span> for lightweight verification and <span class="text-white">shielded coinbase</span> — miners can now receive rewards directly into shielded addresses. Privacy from the first transaction.</p>
+        </div>
+      </div>
+
+      <!-- Node 6: Canopy -->
+      <div class="timeline-node">
+        <div class="bg-void-light border border-gray-800 rounded-xl p-6 h-full hover:border-zcash transition-colors">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-full bg-zcash/20 flex items-center justify-center text-zcash font-bold font-heading">6</div>
+            <div>
+              <h3 class="font-heading text-lg text-white">Canopy</h3>
+              <span class="text-zcash font-mono text-xs">Nov 2020</span>
+            </div>
+          </div>
+          <p class="text-gray-400 text-sm leading-relaxed">The governance upgrade. Implements <span class="text-zcash font-semibold">ZIP-1014</span>: replaces the Founders' Reward with a community-governed <span class="text-white">Dev Fund</span> — 7% ECC, 5% ZF, 8% Major Grants. A new era of decentralized funding.</p>
+        </div>
+      </div>
+
+      <!-- Node 7: NU5/Orchard -->
+      <div class="timeline-node">
+        <div class="bg-void-light border border-gray-800 rounded-xl p-6 h-full hover:border-zcash transition-colors border-zcash/30">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-full bg-zcash/30 flex items-center justify-center text-zcash font-bold font-heading">7</div>
+            <div>
+              <h3 class="font-heading text-lg text-zcash">NU5 / Orchard</h3>
+              <span class="text-zcash font-mono text-xs">May 2022</span>
+            </div>
+          </div>
+          <p class="text-gray-400 text-sm leading-relaxed">The landmark upgrade. <span class="text-zcash font-semibold">Halo 2</span> eliminates the trusted setup entirely — <span class="text-white">trustless recursive proofs</span>. Introduces <span class="text-white">unified addresses</span> and <span class="text-white">Pasta curves</span> (Pallas & Vesta). No more toxic waste.</p>
+        </div>
+      </div>
+
+      <!-- Node 8: NU6 -->
+      <div class="timeline-node">
+        <div class="bg-void-light border border-gray-800 rounded-xl p-6 h-full hover:border-zcash transition-colors">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-full bg-zcash/20 flex items-center justify-center text-zcash font-bold font-heading">8</div>
+            <div>
+              <h3 class="font-heading text-lg text-white">NU6</h3>
+              <span class="text-zcash font-mono text-xs">Nov 2024</span>
+            </div>
+          </div>
+          <p class="text-gray-400 text-sm leading-relaxed">Implements <span class="text-zcash font-semibold">ZIP-1015</span>: creates the <span class="text-white">Lockbox</span> — a protocol-level treasury holding 12% of block rewards. 8% continues to FPF/ZCG. Preparing for coinholder governance.</p>
+        </div>
+      </div>
+
+      <!-- Node 9: NU6.1 -->
+      <div class="timeline-node">
+        <div class="bg-void-light border border-gray-800 rounded-xl p-6 h-full hover:border-zcash transition-colors">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-full bg-zcash/20 flex items-center justify-center text-zcash font-bold font-heading">9</div>
+            <div>
+              <h3 class="font-heading text-lg text-white">NU6.1</h3>
+              <span class="text-zcash font-mono text-xs">Nov 2025</span>
+            </div>
+          </div>
+          <p class="text-gray-400 text-sm leading-relaxed">Implements <span class="text-zcash font-semibold">ZIP-1016</span>: <span class="text-white">coinholder governance</span> goes live. ZEC holders can now vote on how the 12% Lockbox funds are allocated. True on-chain democracy for protocol funding.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ========== 4. GOVERNANCE & ZIPs ========== -->
+<section id="governance" class="py-32 px-6">
+  <div class="max-w-3xl mx-auto">
+    <h2 class="font-heading text-3xl md:text-5xl font-bold text-white text-center mb-4 reveal">
+      Governance <span class="text-zcash">Evolution</span>
+    </h2>
+    <p class="text-gray-500 text-center mb-16 font-mono text-sm reveal">Three ZIPs that reshaped Zcash funding</p>
+
+    <div class="space-y-6">
+
+      <!-- ZIP-1014 -->
+      <div class="zip-card bg-void-light border border-gray-800 rounded-xl p-6 reveal" onclick="this.classList.toggle('open')">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-lg bg-zcash/20 flex items-center justify-center">
+              <span class="text-zcash font-heading font-bold text-lg">14</span>
+            </div>
+            <div>
+              <h3 class="font-heading text-lg text-white">ZIP-1014: Establishing a Dev Fund</h3>
+              <span class="text-zcash font-mono text-xs">Activated Nov 2020 · Canopy</span>
+            </div>
+          </div>
+          <svg class="zip-chevron w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </div>
+        <div class="zip-body">
+          <div class="mt-4 pt-4 border-t border-gray-800">
+            <p class="text-gray-400 text-sm leading-relaxed mb-4">Replaced the controversial Founders' Reward with a community-approved Dev Fund. 20% of block rewards distributed as:</p>
+            <div class="grid grid-cols-3 gap-3 mb-4">
+              <div class="bg-void rounded-lg p-3 text-center">
+                <div class="text-zcash font-heading text-2xl font-bold">7%</div>
+                <div class="text-gray-500 text-xs mt-1">ECC</div>
+              </div>
+              <div class="bg-void rounded-lg p-3 text-center">
+                <div class="text-zcash font-heading text-2xl font-bold">5%</div>
+                <div class="text-gray-500 text-xs mt-1">Zcash Foundation</div>
+              </div>
+              <div class="bg-void rounded-lg p-3 text-center">
+                <div class="text-zcash font-heading text-2xl font-bold">8%</div>
+                <div class="text-gray-500 text-xs mt-1">Major Grants</div>
+              </div>
+            </div>
+            <p class="text-gray-500 text-xs">Approved through the ZCAP (Zcash Community Advisory Panel) — a novel governance experiment.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ZIP-1015 -->
+      <div class="zip-card bg-void-light border border-gray-800 rounded-xl p-6 reveal" onclick="this.classList.toggle('open')">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-lg bg-zcash/20 flex items-center justify-center">
+              <span class="text-zcash font-heading font-bold text-lg">15</span>
+            </div>
+            <div>
+              <h3 class="font-heading text-lg text-white">ZIP-1015: Lockbox Funding Streams</h3>
+              <span class="text-zcash font-mono text-xs">Activated Nov 2024 · NU6</span>
+            </div>
+          </div>
+          <svg class="zip-chevron w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </div>
+        <div class="zip-body">
+          <div class="mt-4 pt-4 border-t border-gray-800">
+            <p class="text-gray-400 text-sm leading-relaxed mb-4">Created the protocol-level <span class="text-white font-semibold">Lockbox</span> — a trustless on-chain treasury. Funds accumulate until a governance mechanism is deployed.</p>
+            <div class="grid grid-cols-2 gap-3 mb-4">
+              <div class="bg-void rounded-lg p-3 text-center">
+                <div class="text-zcash font-heading text-2xl font-bold">12%</div>
+                <div class="text-gray-500 text-xs mt-1">Lockbox (held in protocol)</div>
+              </div>
+              <div class="bg-void rounded-lg p-3 text-center">
+                <div class="text-zcash font-heading text-2xl font-bold">8%</div>
+                <div class="text-gray-500 text-xs mt-1">FPF / ZCG</div>
+              </div>
+            </div>
+            <p class="text-gray-500 text-xs">Transitional mechanism: accumulate funds while building proper coinholder governance.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ZIP-1016 -->
+      <div class="zip-card bg-void-light border border-gray-800 rounded-xl p-6 reveal" onclick="this.classList.toggle('open')">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-lg bg-zcash/20 flex items-center justify-center">
+              <span class="text-zcash font-heading font-bold text-lg">16</span>
+            </div>
+            <div>
+              <h3 class="font-heading text-lg text-white">ZIP-1016: Coinholder Governance</h3>
+              <span class="text-zcash font-mono text-xs">Activated Nov 2025 · NU6.1</span>
+            </div>
+          </div>
+          <svg class="zip-chevron w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </div>
+        <div class="zip-body">
+          <div class="mt-4 pt-4 border-t border-gray-800">
+            <p class="text-gray-400 text-sm leading-relaxed mb-4">The culmination of Zcash's governance evolution: <span class="text-white font-semibold">ZEC holders vote directly</span> on protocol funding allocation.</p>
+            <div class="grid grid-cols-2 gap-3 mb-4">
+              <div class="bg-void rounded-lg p-3 text-center">
+                <div class="text-zcash font-heading text-2xl font-bold">12%</div>
+                <div class="text-gray-500 text-xs mt-1">Coinholder-controlled fund</div>
+              </div>
+              <div class="bg-void rounded-lg p-3 text-center">
+                <div class="text-zcash font-heading text-2xl font-bold">8%</div>
+                <div class="text-gray-500 text-xs mt-1">ZCG (ongoing)</div>
+              </div>
+            </div>
+            <p class="text-gray-500 text-xs">True on-chain democracy. No more gatekeepers — the community decides where the money flows.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ZCAP callout -->
+    <div class="mt-12 bg-void-lighter border border-zcash/20 rounded-xl p-6 text-center reveal">
+      <div class="text-zcash font-heading text-lg font-semibold mb-2">The ZCAP Experiment</div>
+      <p class="text-gray-400 text-sm max-w-xl mx-auto">The <span class="text-white">Zcash Community Advisory Panel</span> pioneered on-chain governance before it was mainstream — a curated panel of community members voting on protocol decisions via Helios. ZIP-1016 evolves this into full coinholder governance.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ========== 5. ORGANIZATIONS & ZODL ========== -->
+<section id="organizations" class="py-32 px-6">
+  <div class="max-w-3xl mx-auto">
+    <h2 class="font-heading text-3xl md:text-5xl font-bold text-white text-center mb-4 reveal">
+      Organizations & <span class="text-zcash">ZODL</span>
+    </h2>
+    <p class="text-gray-500 text-center mb-16 font-mono text-sm reveal">The people behind the protocol</p>
+
+    <div class="space-y-12 relative">
+      <!-- Thread -->
+      <div class="absolute left-6 md:left-8 top-0 bottom-0 w-0.5 bg-gradient-to-b from-zcash/40 via-crisis/40 to-zcash/40"></div>
+
+      <!-- ECC Founded -->
+      <div class="relative pl-16 md:pl-20 reveal">
+        <div class="absolute left-4 md:left-6 w-4 h-4 rounded-full bg-zcash border-2 border-void top-1"></div>
+        <span class="text-zcash font-mono text-xs">2015</span>
+        <h3 class="font-heading text-lg text-white mt-1">Electric Coin Company Founded</h3>
+        <p class="text-gray-400 text-sm mt-2 leading-relaxed">Zooko Wilcox establishes ECC to develop and maintain the Zcash protocol. Funded initially through the Founders' Reward, later through ZIP-1014's Dev Fund allocation.</p>
+      </div>
+
+      <!-- Zcash Foundation -->
+      <div class="relative pl-16 md:pl-20 reveal">
+        <div class="absolute left-4 md:left-6 w-4 h-4 rounded-full bg-zcash border-2 border-void top-1"></div>
+        <span class="text-zcash font-mono text-xs">2017</span>
+        <h3 class="font-heading text-lg text-white mt-1">Zcash Foundation Established</h3>
+        <p class="text-gray-400 text-sm mt-2 leading-relaxed">A 501(c)(3) nonprofit created to provide an independent steward for the Zcash protocol. Balances ECC's corporate interests with community governance and public goods funding.</p>
+      </div>
+
+      <!-- Bootstrap Transition -->
+      <div class="relative pl-16 md:pl-20 reveal">
+        <div class="absolute left-4 md:left-6 w-4 h-4 rounded-full bg-zcash border-2 border-void top-1"></div>
+        <span class="text-zcash font-mono text-xs">2024</span>
+        <h3 class="font-heading text-lg text-white mt-1">ECC → Bootstrap Project</h3>
+        <p class="text-gray-400 text-sm mt-2 leading-relaxed">ECC transitions into the Bootstrap Project, rebranding to signal a broader mission. Development continues on the Zashi wallet and core protocol work.</p>
+      </div>
+
+      <!-- CRISIS -->
+      <div class="relative pl-16 md:pl-20 reveal">
+        <div class="absolute left-4 md:left-6 w-4 h-4 rounded-full bg-crisis border-2 border-void top-1 animate-pulse"></div>
+        <span class="text-crisis font-mono text-xs font-bold">January 2026</span>
+        <h3 class="font-heading text-lg text-crisis mt-1">The Fracture</h3>
+        <div class="bg-crisis/10 border border-crisis/30 rounded-xl p-4 mt-2">
+          <p class="text-gray-300 text-sm leading-relaxed">Mass resignation from Bootstrap/ECC over the Zashi wallet dispute. Key developers and leadership depart, creating uncertainty about Zcash's development future. The community faces its biggest organizational crisis.</p>
+        </div>
+      </div>
+
+      <!-- ZODL -->
+      <div class="relative pl-16 md:pl-20 reveal">
+        <div class="absolute left-4 md:left-6 w-5 h-5 rounded-full bg-zcash border-2 border-void top-0.5 shadow-lg shadow-zcash/30"></div>
+        <span class="text-zcash font-mono text-xs font-bold">2026</span>
+        <h3 class="font-heading text-xl text-zcash mt-1">ZODL Rises</h3>
+        <p class="text-gray-400 text-sm mt-2 leading-relaxed mb-4">
+          <span class="text-white font-semibold">Josh Swihart</span> and the former ECC team regroup to form
+          <span class="text-zcash font-semibold">ZODL</span> — a new entity dedicated to Zcash development and ecosystem growth.
+        </p>
+        <div class="bg-void-lighter border border-zcash/30 rounded-xl p-4">
+          <div class="text-zcash font-heading text-sm font-semibold mb-3">$25M Seed Round</div>
+          <div class="flex flex-wrap gap-2">
+            <span class="bg-zcash/10 text-zcash text-xs px-3 py-1 rounded-full">Paradigm</span>
+            <span class="bg-zcash/10 text-zcash text-xs px-3 py-1 rounded-full">a16z</span>
+            <span class="bg-zcash/10 text-zcash text-xs px-3 py-1 rounded-full">Winklevoss</span>
+            <span class="bg-zcash/10 text-zcash text-xs px-3 py-1 rounded-full">Coinbase Ventures</span>
+            <span class="bg-zcash/10 text-zcash text-xs px-3 py-1 rounded-full">Balaji</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ========== 6. KEY STATS ========== -->
+<section id="stats" class="py-32 px-6">
+  <div class="max-w-4xl mx-auto">
+    <h2 class="font-heading text-3xl md:text-5xl font-bold text-white text-center mb-4 reveal">
+      Zcash by the <span class="text-zcash">Numbers</span>
+    </h2>
+    <p class="text-gray-500 text-center mb-16 font-mono text-sm reveal">A decade of zero-knowledge innovation</p>
+
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-6">
+
+      <!-- Shielded ZEC — Progress Ring -->
+      <div class="bg-void-light border border-gray-800 rounded-xl p-6 text-center reveal col-span-2 md:col-span-1">
+        <div class="mx-auto w-32 h-32 mb-4 relative">
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="#1a1a25" stroke-width="8"/>
+            <circle cx="60" cy="60" r="52" fill="none" stroke="#F4B728" stroke-width="8"
+                    stroke-dasharray="326.7" stroke-dashoffset="326.7"
+                    class="progress-ring-circle" data-target="228.7" stroke-linecap="round"/>
+          </svg>
+          <div class="absolute inset-0 flex items-center justify-center">
+            <span class="text-zcash font-heading text-2xl font-bold stat-value" data-target="30" data-suffix="%">0%</span>
+          </div>
+        </div>
+        <div class="text-white font-heading text-sm">Shielded Supply</div>
+        <div class="text-gray-500 text-xs mt-1">4.9M ZEC in shielded pools</div>
+      </div>
+
+      <!-- Network Upgrades -->
+      <div class="bg-void-light border border-gray-800 rounded-xl p-6 text-center reveal">
+        <div class="text-zcash font-heading text-5xl font-bold mb-2 stat-value" data-target="9">0</div>
+        <div class="text-white font-heading text-sm">Network Upgrades</div>
+        <div class="text-gray-500 text-xs mt-1">Sprout → NU6.1</div>
+      </div>
+
+      <!-- Years Active -->
+      <div class="bg-void-light border border-gray-800 rounded-xl p-6 text-center reveal">
+        <div class="text-zcash font-heading text-5xl font-bold mb-2 stat-value" data-target="10">0</div>
+        <div class="text-white font-heading text-sm">Years Active</div>
+        <div class="text-gray-500 text-xs mt-1">2016 — 2026</div>
+      </div>
+
+      <!-- Proving Time -->
+      <div class="bg-void-light border border-gray-800 rounded-xl p-6 reveal col-span-2 md:col-span-1">
+        <div class="text-white font-heading text-sm mb-4 text-center">Proving Time</div>
+        <div class="space-y-3">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-gray-500">Sprout (2016)</span>
+              <span class="text-gray-400">40s</span>
+            </div>
+            <div class="h-3 bg-void rounded-full overflow-hidden">
+              <div class="h-full bg-gray-600 rounded-full proving-bar" data-width="100%" style="width: 0%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-gray-500">Sapling (2018)</span>
+              <span class="text-zcash">2s</span>
+            </div>
+            <div class="h-3 bg-void rounded-full overflow-hidden">
+              <div class="h-full bg-zcash rounded-full proving-bar" data-width="5%" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="text-center mt-3">
+          <span class="text-zcash font-heading text-lg font-bold">20×</span>
+          <span class="text-gray-500 text-xs ml-1">faster</span>
+        </div>
+      </div>
+
+      <!-- Trusted Setup -->
+      <div class="bg-void-light border border-gray-800 rounded-xl p-6 text-center reveal">
+        <div class="mb-3">
+          <div class="inline-flex items-center gap-2 bg-void rounded-full px-4 py-2">
+            <span class="text-gray-500 line-through text-sm">Required</span>
+            <span class="text-zcash">→</span>
+            <span class="text-zcash font-semibold text-sm">Eliminated</span>
+          </div>
+        </div>
+        <div class="text-white font-heading text-sm">Trusted Setup</div>
+        <div class="text-gray-500 text-xs mt-1">Halo 2 (NU5, 2022)</div>
+      </div>
+
+      <!-- Founders Reward -->
+      <div class="bg-void-light border border-gray-800 rounded-xl p-6 text-center reveal">
+        <div class="mb-3">
+          <div class="inline-flex items-center gap-2 bg-void rounded-full px-4 py-2">
+            <span class="text-gray-500 line-through text-sm">20% FR</span>
+            <span class="text-zcash">→</span>
+            <span class="text-zcash font-semibold text-sm">Coinholder Vote</span>
+          </div>
+        </div>
+        <div class="text-white font-heading text-sm">Funding Model</div>
+        <div class="text-gray-500 text-xs mt-1">From top-down to democratic</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ========== 7. FOOTER ========== -->
+<section id="footer" class="py-20 px-6 border-t border-gray-800">
+  <div class="max-w-3xl mx-auto text-center">
+    <div class="flex items-center justify-center gap-3 mb-8">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="#F4B728" stroke-width="2" class="w-8 h-8">
+        <path d="M100 10 L180 55 L180 145 L100 190 L20 145 L20 55 Z"/>
+        <text x="100" y="125" text-anchor="middle" font-family="monospace" font-size="72" font-weight="bold" fill="none" stroke="#F4B728" stroke-width="1.5">Z</text>
+      </svg>
+      <span class="font-heading text-white text-lg">The Zcash Story</span>
+    </div>
+
+    <div class="flex flex-wrap justify-center gap-6 text-sm font-mono">
+      <a href="https://z.cash" target="_blank" rel="noopener" class="text-gray-400 hover:text-zcash transition-colors">z.cash</a>
+      <a href="https://zips.z.cash" target="_blank" rel="noopener" class="text-gray-400 hover:text-zcash transition-colors">ZIPs Repository</a>
+      <a href="https://electriccoin.co/blog/" target="_blank" rel="noopener" class="text-gray-400 hover:text-zcash transition-colors">ECC Blog</a>
+      <a href="https://zfnd.org/blog/" target="_blank" rel="noopener" class="text-gray-400 hover:text-zcash transition-colors">ZF Blog</a>
+      <a href="https://forum.zcashcommunity.com/" target="_blank" rel="noopener" class="text-gray-400 hover:text-zcash transition-colors">Community Forum</a>
+    </div>
+
+    <p class="text-gray-600 text-xs mt-8 font-mono">
+      Built with data from the Zcash protocol history · Not affiliated with ECC, ZF, or ZODL
+    </p>
+  </div>
+</section>
+
+
+<!-- ========== SCRIPTS ========== -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  gsap.registerPlugin(ScrollTrigger);
+
+  // ---- Particle Canvas ----
+  const canvas = document.getElementById('particle-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  class Particle {
+    constructor() {
+      this.reset();
+    }
+    reset() {
+      this.x = Math.random() * canvas.width;
+      this.y = Math.random() * canvas.height;
+      this.size = Math.random() * 2 + 0.5;
+      this.speedX = (Math.random() - 0.5) * 0.3;
+      this.speedY = (Math.random() - 0.5) * 0.3;
+      this.opacity = Math.random() * 0.5 + 0.1;
+    }
+    update() {
+      this.x += this.speedX;
+      this.y += this.speedY;
+      if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) this.reset();
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(244, 183, 40, ${this.opacity})`;
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < 60; i++) particles.push(new Particle());
+
+  function animateParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    requestAnimationFrame(animateParticles);
+  }
+  animateParticles();
+
+
+  // ---- Shield SVG Stroke Draw ----
+  const shieldEls = document.querySelectorAll('.shield-draw path, .shield-draw text, .shield-draw line');
+  gsap.to(shieldEls, {
+    strokeDashoffset: 0,
+    duration: 2,
+    stagger: 0.3,
+    ease: 'power2.out',
+    delay: 0.5,
+  });
+
+
+  // ---- Reveal Animations ----
+  gsap.utils.toArray('.reveal').forEach(el => {
+    gsap.to(el, {
+      opacity: 1,
+      y: 0,
+      duration: 0.8,
+      ease: 'power2.out',
+      scrollTrigger: {
+        trigger: el,
+        start: 'top 85%',
+        toggleActions: 'play none none none',
+      },
+    });
+  });
+
+
+  // ---- Horizontal Timeline (Desktop) ----
+  const isMobile = window.innerWidth < 768;
+
+  if (!isMobile) {
+    const track = document.getElementById('timeline-track');
+    const outer = document.getElementById('timeline-outer');
+    const nodes = track.querySelectorAll('.timeline-node');
+    const totalWidth = nodes.length * 420;
+
+    gsap.to(track, {
+      x: () => -(totalWidth - window.innerWidth + 80),
+      ease: 'none',
+      scrollTrigger: {
+        trigger: outer,
+        start: 'top top',
+        end: () => `+=${totalWidth}`,
+        pin: true,
+        scrub: 1,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          const progress = document.getElementById('timeline-progress');
+          if (progress) {
+            progress.style.setProperty('--progress', (self.progress * 100) + '%');
+          }
+        },
+      },
+    });
+  }
+
+
+  // ---- Stat Counters ----
+  gsap.utils.toArray('.stat-value').forEach(el => {
+    const target = parseInt(el.dataset.target);
+    const suffix = el.dataset.suffix || '';
+
+    ScrollTrigger.create({
+      trigger: el,
+      start: 'top 85%',
+      onEnter: () => {
+        gsap.to({ val: 0 }, {
+          val: target,
+          duration: 1.5,
+          ease: 'power2.out',
+          onUpdate: function() {
+            el.textContent = Math.round(this.targets()[0].val) + suffix;
+          },
+        });
+      },
+      once: true,
+    });
+  });
+
+
+  // ---- Progress Ring ----
+  gsap.utils.toArray('.progress-ring-circle').forEach(circle => {
+    const targetOffset = parseFloat(circle.dataset.target);
+    ScrollTrigger.create({
+      trigger: circle,
+      start: 'top 85%',
+      onEnter: () => {
+        gsap.to(circle, {
+          strokeDashoffset: targetOffset,
+          duration: 1.5,
+          ease: 'power2.out',
+        });
+      },
+      once: true,
+    });
+  });
+
+
+  // ---- Proving Bars ----
+  gsap.utils.toArray('.proving-bar').forEach(bar => {
+    const targetWidth = bar.dataset.width;
+    ScrollTrigger.create({
+      trigger: bar,
+      start: 'top 90%',
+      onEnter: () => {
+        gsap.to(bar, { width: targetWidth, duration: 1, ease: 'power2.out' });
+      },
+      once: true,
+    });
+  });
+
+
+  // ---- Dot Navigation Active State ----
+  const sections = ['hero', 'origins', 'timeline', 'governance', 'organizations', 'stats', 'footer'];
+  const dots = document.querySelectorAll('.dot-nav a');
+
+  sections.forEach((id, i) => {
+    ScrollTrigger.create({
+      trigger: `#${id}`,
+      start: 'top center',
+      end: 'bottom center',
+      onEnter: () => setActiveDot(i),
+      onEnterBack: () => setActiveDot(i),
+    });
+  });
+
+  function setActiveDot(index) {
+    dots.forEach(d => d.classList.remove('active'));
+    if (dots[index]) dots[index].classList.add('active');
+  }
+});
+</script>
+
+</body>
+</html>

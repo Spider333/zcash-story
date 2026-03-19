@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="#F4B728" stroke-width="2">
+  <path d="M100 10 L180 55 L180 145 L100 190 L20 145 L20 55 Z" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="100" y="125" text-anchor="middle" font-family="monospace" font-size="72" font-weight="bold" fill="none" stroke="#F4B728" stroke-width="1.5">Z</text>
+  <line x1="65" y1="70" x2="135" y2="70" stroke-width="3"/>
+  <line x1="65" y1="130" x2="135" y2="130" stroke-width="3"/>
+</svg>
